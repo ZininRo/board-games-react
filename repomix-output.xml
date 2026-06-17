@@ -1,0 +1,853 @@
+This file is a merged representation of a subset of the codebase, containing files not matching ignore patterns, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of a subset of the repository's contents that is considered the most important context.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching these patterns are excluded: node_modules, public, dist, build, .git, package-lock.json, *.log, .DS_Store, eslint.config.js, *.md, tsconfig.*.json
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+.gitignore
+index.html
+package.json
+src/api/gamesApi.ts
+src/App.tsx
+src/components/Filters.tsx
+src/components/GameCard.tsx
+src/components/GameGrid.tsx
+src/components/GameModal.tsx
+src/main.tsx
+src/styles/main.css
+src/types/Game.ts
+src/utils/gameUtils.ts
+tsconfig.json
+vite.config.ts
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path=".gitignore">
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+</file>
+
+<file path="index.html">
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>board-games</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+</file>
+
+<file path="package.json">
+{
+  "name": "board-games",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "axios": "^1.18.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.12.3",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "eslint": "^10.3.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.2",
+    "globals": "^17.6.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.59.2",
+    "vite": "^8.0.12"
+  }
+}
+</file>
+
+<file path="src/api/gamesApi.ts">
+import axios from "axios";
+import type { Game } from "../types/Game";
+
+const API = "https://2b1b2136e9d36d5e.mokky.dev/games";
+
+export const getGames = async (): Promise<Game[]> => {
+    try {
+        const response = await axios.get<Game[]>(API);
+        return response.data;
+    } catch (error) {
+        console.error("Ошибка при получении списка игр:", error);
+        throw new Error("Не удалось загрузить данные. Попробуйте позже.");
+    }
+};
+</file>
+
+<file path="src/App.tsx">
+import { useEffect, useState } from "react";
+import { getGames } from "./api/gamesApi";
+import type { Game } from "./types/Game";
+import GameGrid from "./components/GameGrid";
+import Filters from "./components/Filters";
+
+function App() {
+    
+    const [games, setGames] = useState<Game[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [search, setSearch] = useState("");
+    const [genre, setGenre] = useState("");
+    const [sort, setSort] = useState("");
+
+    useEffect(() => {
+        getGames()
+            .then(data => setGames(data))
+            .catch(err => setError(err.message))
+            .finally(() => setLoading(false));
+    }, []);
+
+    const genres = [...new Set(games.map(g => g.genre))].sort();
+
+    let filtered = [...games];
+
+    if (genre) {
+        filtered = filtered.filter(g => g.genre === genre);
+    }
+
+    if (search) {
+        filtered = filtered.filter(g =>
+            g.name.toLowerCase().includes(search.toLowerCase())
+        );
+    }
+
+    switch (sort) {
+        case "rating_desc": filtered.sort((a, b) => b.rating - a.rating); break;
+        case "rating_asc":  filtered.sort((a, b) => a.rating - b.rating); break;
+        case "time_desc":   filtered.sort((a, b) => b.time - a.time);     break;
+        case "time_asc":    filtered.sort((a, b) => a.time - b.time);     break;
+        case "age_desc":    filtered.sort((a, b) => b.age - a.age);       break;
+        case "age_asc":     filtered.sort((a, b) => a.age - b.age);       break;
+    }
+
+    if (loading) {
+        return (
+            <div className="container">
+                <h1 className="title">🎲 Настольные игры</h1>
+                <div className="empty">
+                    <h2>⏳ Загрузка...</h2>
+                </div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="container">
+                <h1 className="title">🎲 Настольные игры</h1>
+                <div className="empty">
+                    <h2>❌ Ошибка</h2>
+                    <p>{error}</p>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="container">
+            <h1 className="title">🎲 Настольные игры</h1>
+
+            <Filters
+                genres={genres}
+                genre={genre}
+                setGenre={setGenre}
+                sort={sort}
+                setSort={setSort}
+                search={search}
+                setSearch={setSearch}
+            />
+
+            <GameGrid games={filtered} />
+        </div>
+    );
+}
+
+export default App;
+</file>
+
+<file path="src/components/Filters.tsx">
+interface Props {
+    genres: string[];
+    genre: string;
+    setGenre: (v: string) => void;
+    sort: string;
+    setSort: (v: string) => void;
+    search: string;
+    setSearch: (v: string) => void;
+}
+
+export default function Filters({ genres, genre, setGenre, sort, setSort, search, setSearch }: Props) {
+
+    const searchError =
+        search.length > 20
+            ? "Поисковый запрос не должен превышать 20 символов"
+            : "";
+
+    return (
+        <div className="filters">
+
+            <div>
+                <input
+                    placeholder="Поиск по названию..."
+                    value={search}
+                    onChange={e => {
+                        const value = e.target.value;
+                        if (/^[а-яА-Яa-zA-Z0-9\s-]*$/.test(value)) {
+                            setSearch(value);
+                        }
+                    }}
+                />
+                {searchError && (
+                    <div className="error">{searchError}</div>
+                )}
+            </div>
+
+            <select value={genre} onChange={e => setGenre(e.target.value)}>
+                <option value="">Все жанры</option>
+                {genres.map(g => (
+                    <option key={g} value={g}>{g}</option>
+                ))}
+            </select>
+
+            <select value={sort} onChange={e => setSort(e.target.value)}>
+                <option value="">Сортировка</option>
+                <option value="rating_desc">Рейтинг ↓</option>
+                <option value="rating_asc">Рейтинг ↑</option>
+                <option value="time_desc">Время игры ↓</option>
+                <option value="time_asc">Время игры ↑</option>
+                <option value="age_desc">Возраст ↓</option>
+                <option value="age_asc">Возраст ↑</option>
+            </select>
+
+        </div>
+    );
+}
+</file>
+
+<file path="src/components/GameCard.tsx">
+import type { Game } from "../types/Game";
+import { getFallbackImage, getRatingClass } from "../utils/gameUtils";
+
+
+interface Props {
+    game: Game;
+    onClick: (game: Game) => void;
+}
+
+export default function GameCard({ game, onClick }: Props) {
+    const imageSrc = game.image || getFallbackImage(game.name);
+
+    return (
+        <div className="game-card" onClick={() => onClick(game)}>
+            <div className="game-card__img-wrapper">
+                <img
+                    src={imageSrc}
+                    alt={game.name}
+                    className="game-card__img"
+                    onError={(e) => {
+                        (e.target as HTMLImageElement).src = getFallbackImage(game.name);
+                    }}
+                />
+            </div>
+            <div className="game-card__body">
+                <h3 className="game-card__name">{game.name}</h3>
+                <span className={getRatingClass(game.rating) + " game-card__rating"}>
+                    ⭐ {game.rating}
+                </span>
+            </div>
+        </div>
+    );
+}
+</file>
+
+<file path="src/components/GameGrid.tsx">
+import { useState } from "react";
+import type { Game } from "../types/Game";
+import GameCard from "./GameCard";
+import GameModal from "./GameModal";
+
+interface Props {
+    games: Game[];
+}
+
+export default function GameGrid({ games }: Props) {
+    const [selected, setSelected] = useState<Game | null>(null);
+
+    if (games.length === 0) {
+        return (
+            <div className="empty">
+                <h2>🔍 Игры не найдены</h2>
+                <p>Попробуйте изменить фильтры</p>
+            </div>
+        );
+    }
+
+    return (
+        <>
+            <div className="game-grid">
+                {games.map((game) => (
+                    <GameCard
+                        key={game.id}
+                        game={game}
+                        onClick={setSelected}
+                    />
+                ))}
+            </div>
+
+            {selected && (
+                <GameModal
+                    game={selected}
+                    onClose={() => setSelected(null)}
+                />
+            )}
+        </>
+    );
+}
+</file>
+
+<file path="src/components/GameModal.tsx">
+import { useEffect } from "react";
+import type { Game } from "../types/Game";
+import { getFallbackImage, getRatingClass } from "../utils/gameUtils";
+
+interface Props {
+    game: Game;
+    onClose: () => void;
+}
+
+export default function GameModal({ game, onClose }: Props) {
+    const imageSrc = game.image || getFallbackImage(game.name);
+
+    useEffect(() => {
+        const handleKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") onClose();
+        };
+        document.addEventListener("keydown", handleKey);
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.removeEventListener("keydown", handleKey);
+            document.body.style.overflow = "";
+        };
+    }, [onClose]);
+
+    return (
+        <div className="modal-overlay" onClick={onClose}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+                <button className="modal__close" onClick={onClose} aria-label="Закрыть">
+                    ✕
+                </button>
+
+                <div className="modal__img-wrapper">
+                    <img
+                        src={imageSrc}
+                        alt={game.name}
+                        className="modal__img"
+                        onError={(e) => {
+                            (e.target as HTMLImageElement).src = getFallbackImage(game.name);
+                        }}
+                    />
+                </div>
+
+                <div className="modal__body">
+                    <div className="modal__header">
+                        <h2 className="modal__title">{game.name}</h2>
+                        <span className={getRatingClass(game.rating) + " modal__rating"}>
+                            ⭐ {game.rating}
+                        </span>
+                    </div>
+
+                    <span className="genre">{game.genre}</span>
+
+                    <div className="modal__stats">
+                        <div className="modal__stat">
+                            <span className="modal__stat-label">Игроки</span>
+                            <span className="modal__stat-value">👥 {game.players} чел.</span>
+                        </div>
+                        <div className="modal__stat">
+                            <span className="modal__stat-label">Время партии</span>
+                            <span className="modal__stat-value">⏱ {game.time} мин.</span>
+                        </div>
+                        <div className="modal__stat">
+                            <span className="modal__stat-label">Возраст</span>
+                            <span className="modal__stat-value">🔞 {game.age}+</span>
+                        </div>
+                        <div className="modal__stat">
+                            <span className="modal__stat-label">Рейтинг</span>
+                            <span className="modal__stat-value">{game.rating}</span>
+                        </div>
+                    </div>
+
+                    <div className="modal__price">
+                        {game.price.toLocaleString("ru-RU")} ₽
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+</file>
+
+<file path="src/main.tsx">
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "./styles/main.css";
+import App from "./App";
+
+createRoot(
+  document.getElementById("root")!
+)
+.render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+);
+</file>
+
+<file path="src/styles/main.css">
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #f1f5f9;
+    font-family: Inter, Arial, sans-serif;
+    color: #334155;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px;
+}
+
+.title {
+    font-size: 36px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 30px;
+}
+
+
+/* FILTERS */
+
+.filters {
+    background: white;
+    padding: 25px;
+    border-radius: 18px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    display: flex;
+    gap: 15px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+}
+
+.filters input,
+.filters select {
+    padding: 12px 15px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 14px;
+    outline: none;
+}
+
+.filters input:focus,
+.filters select:focus {
+    border-color: #6366f1;
+}
+
+
+/* GAME GRID */
+
+.game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+
+/* GAME CARD */
+
+.game-card {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.game-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.13);
+}
+
+.game-card__img-wrapper {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #e2e8f0;
+}
+
+.game-card__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+    display: block;
+}
+
+.game-card:hover .game-card__img {
+    transform: scale(1.06);
+}
+
+.game-card__body {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.game-card__name {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.35;
+}
+
+.game-card__rating {
+    align-self: flex-start;
+    font-size: 12px;
+}
+
+
+/* SHARED BADGES */
+
+.genre {
+    background: #e2e8f0;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: inline-block;
+}
+
+.rating {
+    padding: 5px 11px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 13px;
+    display: inline-block;
+}
+
+.rating.good {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.rating.normal {
+    background: #e0e7ff;
+    color: #4338ca;
+}
+
+.rating.bad {
+    background: #ffeae0;
+    color: #ca6d38;
+}
+
+
+/* EMPTY STATE */
+
+.empty {
+    background: white;
+    padding: 50px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .05);
+}
+
+
+/* MODAL */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+    animation: fadeIn 0.18s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+.modal {
+    background: white;
+    border-radius: 22px;
+    overflow: hidden;
+    max-width: 400px;
+    width: 100%;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
+    position: relative;
+    animation: slideUp 0.22s ease;
+    max-height: 90vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+@keyframes slideUp {
+    from { transform: translateY(30px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+}
+
+.modal__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(4px);
+    cursor: pointer;
+    font-size: 15px;
+    color: #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    transition: background 0.15s;
+}
+
+.modal__close:hover {
+    background: #f1f5f9;
+}
+
+.modal__img-wrapper {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #e2e8f0;
+    flex-shrink: 0;
+}
+
+.modal__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.modal__body {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.modal__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.modal__title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.3;
+}
+
+.modal__rating {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.modal__stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.modal__stat {
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.modal__stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #94a3b8;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+}
+
+.modal__stat-value {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.modal__price {
+    font-size: 26px;
+    font-weight: 800;
+    color: #1e293b;
+    margin-top: 2px;
+}
+
+
+/* ERROR */
+
+.error {
+    color: red;
+    font-size: 12px;
+    margin-top: 5px;
+}
+</file>
+
+<file path="src/types/Game.ts">
+export interface Game {
+    id: number;
+    name: string;
+    genre: string;
+    players: string;
+    time: number;
+    age: number;
+    rating: number;
+    price: number;
+    image?: string;
+}
+</file>
+
+<file path="src/utils/gameUtils.ts">
+export function getRatingClass(rating: number): string {
+    if (rating >= 8.5) return "rating good";
+    if (rating >= 6.0) return "rating normal";
+    return "rating bad";
+}
+
+export function getFallbackImage(name: string): string {
+    return `https://placehold.co/400x400/e2e8f0/64748b?text=${encodeURIComponent(name)}`;
+}
+</file>
+
+<file path="tsconfig.json">
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
+</file>
+
+<file path="vite.config.ts">
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [react()],
+})
+</file>
+
+</files>
